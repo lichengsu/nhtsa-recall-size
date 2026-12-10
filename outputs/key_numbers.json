@@ -19,6 +19,66 @@
       "valid_end": "2023-12-31"
     }
   },
+  "exposure": {
+    "total_vehicles_recalled": 542042041,
+    "share_of_vehicles_in_large_recalls": 0.8689903390722418,
+    "concentration": [
+      {
+        "top_share_of_recalls": 0.01,
+        "recalls": 138,
+        "share_of_vehicles": 0.405
+      },
+      {
+        "top_share_of_recalls": 0.05,
+        "recalls": 690,
+        "share_of_vehicles": 0.7849
+      },
+      {
+        "top_share_of_recalls": 0.1,
+        "recalls": 1381,
+        "share_of_vehicles": 0.9193
+      },
+      {
+        "top_share_of_recalls": 0.2,
+        "recalls": 2763,
+        "share_of_vehicles": 0.9807
+      }
+    ],
+    "by_origin": [
+      {
+        "origin": "Software / programming",
+        "recalls": 691,
+        "median_vehicles": 1587.0,
+        "share_large": 0.1085,
+        "share_of_vehicles": 0.0699
+      },
+      {
+        "origin": "Assembly / process error",
+        "recalls": 1726,
+        "median_vehicles": 181.5,
+        "share_large": 0.0284,
+        "share_of_vehicles": 0.0452
+      },
+      {
+        "origin": "Labeling / documentation",
+        "recalls": 687,
+        "median_vehicles": 120.0,
+        "share_large": 0.0146,
+        "share_of_vehicles": 0.0078
+      },
+      {
+        "origin": "All recalls",
+        "recalls": 13817,
+        "median_vehicles": 396.0,
+        "share_large": 0.0737,
+        "share_of_vehicles": 1.0
+      }
+    ],
+    "software_share_of_recalls": {
+      "2010_2015": 0.037209302325581395,
+      "2021_2026": 0.07440147329650092
+    }
+  },
   "validation": {
     "Global median": {
       "mae_log10": 1.1528,

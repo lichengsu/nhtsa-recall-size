@@ -1,6 +1,9 @@
-# Recall Size Forecast
+# Recall Exposure Planning
 
-Code for 15.561 Homework 4. It predicts **how many vehicles a new U.S. safety recall will cover** from the defect report alone (manufacturer, vehicles listed, component, defect text), and compares the model with non-AI rules on recalls filed in 2024–2026.
+Code for 15.561 Homework 4. It has two parts:
+
+1. **Exposure analysis:** where U.S. vehicle recall volume comes from (concentration, component systems, and the characteristics of large recalls), using every NHTSA vehicle recall filed in 2010–2026.
+2. **Recall-size forecast:** a model that predicts **how many vehicles a new recall will cover** from the defect report alone (manufacturer, vehicles listed, component, defect text). It is compared with rule-based methods on recalls filed in 2024–2026.
 
 **Webpage with the findings:** https://lichengsu.github.io/nhtsa-recall-size/
 
@@ -26,7 +29,7 @@ Activate the environment (`.venv\Scripts\activate` on Windows, `source .venv/bin
 ```bash
 pip install -r requirements.txt
 python run_all.py          # ~1 minute: figures, tables, model, key numbers
-python -m pytest -q        # 23 tests
+python -m pytest -q        # 25 tests
 ```
 
 `run_all.py` reads the committed snapshot and regenerates every figure in `docs/figures/` and every table in `outputs/`. It prints the validation and test tables and writes the headline numbers to `outputs/key_numbers.json`. It also saves the fitted model to `models/recall_size_model.joblib`, which `predict.py` uses and which is not committed. Results are deterministic (seed 561). Expected console output is in `outputs/run_log.txt`.
@@ -62,16 +65,20 @@ The output is the predicted vehicle count, an 80% range, a 100k+ "large recall" 
 
 | Webpage item | Produced by | Output file |
 |---|---|---|
+| Exposure: Fig 1 concentration | `insights.concentration`, `fig_concentration` | `docs/figures/exposure_concentration.png`, `outputs/exposure_concentration.csv` |
+| Exposure: Fig 2 component systems | `insights.by_component`, `fig_components` | `docs/figures/exposure_by_component.png`, `outputs/exposure_by_component.csv` |
+| Exposure: Fig 3 and drivers table | `insights.by_driver`, `fig_drivers` | `docs/figures/exposure_drivers.png`, `outputs/exposure_drivers.csv` |
+| Exposure: defect-origin table, software trend | `insights.by_origin`, `insights.software_trend` | `outputs/exposure_by_origin.csv`, `outputs/key_numbers.json` → `exposure` |
 | Headline stats, results table, CIs | `run_all.py` → `results_table`, `bootstrap_*` in `recall/evaluate.py` | `outputs/test_results.csv`, `outputs/key_numbers.json` |
 | Validation results (model selection) | `run_all.py` | `outputs/validation_results.csv` |
-| Fig 1: size distribution | `fig_distribution` | `docs/figures/size_distribution.png` |
-| Fig 2: typical miss by method | `fig_model_comparison` | `docs/figures/model_comparison.png` |
-| Fig 3: predicted vs actual | `fig_scatter` | `docs/figures/predicted_vs_actual.png`, `outputs/test_predictions.csv` |
-| Fig 4: large-recall PR curves | `fig_pr` | `docs/figures/large_recall_pr.png` |
+| Fig A1: size distribution | `fig_distribution` | `docs/figures/size_distribution.png` |
+| Fig 4: typical error by method | `fig_model_comparison` | `docs/figures/model_comparison.png` |
+| Fig 5: forecast vs actual | `fig_scatter` | `docs/figures/predicted_vs_actual.png`, `outputs/test_predictions.csv` |
+| Fig 6: large-recall PR curves | `fig_pr` | `docs/figures/large_recall_pr.png` |
 | Text ablation | `text_ablation` | `outputs/test_text_ablation.csv` |
-| Fig 5: drivers | `lgbm_importance`, `ridge_text_terms` | `docs/figures/drivers.png`, `outputs/lgbm_feature_importance.csv`, `outputs/ridge_text_terms.csv` |
+| Fig 7: model drivers | `lgbm_importance`, `ridge_text_terms` | `docs/figures/drivers.png`, `outputs/lgbm_feature_importance.csv`, `outputs/ridge_text_terms.csv` |
 | 80% range coverage | `run_all.py` | `outputs/key_numbers.json` → `interval_80` |
-| Fig 6 and failure analysis | `segment_table`, worst-miss export | `docs/figures/error_by_segment.png`, `outputs/test_segments.csv`, `outputs/test_worst_misses.csv` |
+| Fig 8 and failure analysis | `segment_table`, worst-miss export | `docs/figures/error_by_segment.png`, `outputs/test_segments.csv`, `outputs/test_worst_misses.csv` |
 | Data counts (13,817 recalls, splits) | `recall/load_data.py` | `outputs/key_numbers.json` → `data` |
 
 ## Repository layout
@@ -85,12 +92,13 @@ recall/
   baselines.py        Non-AI rules: global median, manufacturer x component lookup, scope rule
   models.py           Ridge (TF-IDF), LightGBM (features + SVD text), and their average
   evaluate.py         Log-scale error metrics, PR-AUC, bootstrap confidence intervals
+  insights.py         Exposure analysis: concentration, components, drivers, defect origin
   predict.py          Input validation and scoring for one new recall
   chart_style.py      Shared matplotlib style
 run_all.py            Runs everything; writes outputs/, docs/figures/, models/
 predict.py            Command-line scorer for a JSON recall description
 download_data.py      Optional: fetch the latest NHTSA file into data/latest/
-tests/                pytest suite: bad inputs, leakage guards, metrics, end-to-end
+tests/                pytest suite: bad inputs, leakage guards, metrics, exposure analysis, end-to-end
 examples/             A valid and an invalid recall description
 docs/                 The webpage (GitHub Pages) and its figures
 outputs/              Tables and key numbers behind the webpage

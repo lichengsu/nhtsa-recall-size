@@ -22,6 +22,7 @@ import pandas as pd
 from sklearn.metrics import precision_recall_curve
 
 from recall import chart_style as cs
+from recall import insights
 from recall.baselines import BASELINES, GlobalMedian, HistoryLookup, ScopeRule
 from recall.evaluate import (LARGE, bootstrap_mae_diff, bootstrap_metric_ci,
                              classification_metrics, regression_metrics)
@@ -325,6 +326,70 @@ def fig_importance(imp, terms):
     cs.save(fig, FIG / "drivers.png")
 
 
+def fig_concentration(conc):
+    """Cumulative share of recalled vehicles vs. share of recalls (largest first)."""
+    x, y = conc.attrs["curve"]
+    fig, ax = plt.subplots(figsize=(6.4, 3.8))
+    ax.plot(x * 100, y * 100, color=cs.BLUE, linewidth=2)
+    for _, r in conc[conc["top_share_of_recalls"].isin([0.01, 0.05])].iterrows():
+        px, py = r["top_share_of_recalls"] * 100, r["share_of_vehicles"] * 100
+        ax.plot([px], [py], "o", color=cs.BLUE, markersize=7, markeredgecolor=cs.SURFACE,
+                markeredgewidth=2)
+        ax.annotate(f"Top {px:.0f}% of recalls = {py:.0f}% of vehicles", (px, py),
+                    xytext=(px + 2.5, py - 4), color=cs.INK, fontsize=9)
+    ax.set_xlim(0, 40)
+    ax.set_ylim(0, 102)
+    ax.set_xlabel("Share of recall campaigns, largest first (%)")
+    ax.set_ylabel("Cumulative share of\nvehicles recalled (%)")
+    ax.set_title("A small share of campaigns drives most recall volume")
+    cs.save(fig, FIG / "exposure_concentration.png")
+
+
+def fig_components(comp):
+    """Share of recalls vs. share of vehicles recalled, by component system."""
+    t = comp.head(10).iloc[::-1]
+    fig, ax = plt.subplots(figsize=(7.6, 4.2))
+    y = np.arange(len(t))
+    h = 0.38
+    ax.barh(y + h / 2 + 0.01, t["share_of_recalls"] * 100, h, color=cs.NEUTRAL,
+            label="Share of recall campaigns")
+    ax.barh(y - h / 2 - 0.01, t["share_of_vehicles"] * 100, h, color=cs.BLUE,
+            label="Share of vehicles recalled")
+    ax.set_yticks(y)
+    ax.set_yticklabels([s.title().replace("Back Over", "Backover") for s in t["primary_system"]])
+    ax.set_xlabel("% of total, 2010–2026")
+    ax.grid(axis="y", visible=False)
+    ax.legend(loc="lower right", fontsize=8.5)
+    ax.set_title("Air bags and electrical systems dominate recalled volume")
+    cs.save(fig, FIG / "exposure_by_component.png")
+
+
+def fig_drivers(drv):
+    """Median recall size by each exposure driver, small multiples."""
+    names = ["Model years covered", "Years from first affected model year to filing",
+             "Brands sharing the part", "Who initiated the recall"]
+    titles = ["Model years covered", "Years from first affected\nmodel year to filing",
+              "Brands sharing the part", "Who initiated the recall"]
+    fig, axes = plt.subplots(1, 4, figsize=(11.5, 3.6), sharey=True)
+    for ax, name, title in zip(axes, names, titles):
+        t = drv[drv["driver"] == name]
+        x = np.arange(len(t))
+        ax.bar(x, t["median_vehicles"], color=cs.BLUE, width=0.62)
+        for xi, (m, lg) in enumerate(zip(t["median_vehicles"], t["share_large"])):
+            ax.text(xi, m * 1.15, f"{m:,.0f}", ha="center", fontsize=8, color=cs.INK_SECONDARY)
+        ax.set_xticks(x)
+        labels = [lv.replace("NHTSA ", "NHTSA\n") for lv in t["level"]]
+        ax.set_xticklabels(labels, fontsize=8)
+        ax.set_yscale("log")
+        ax.set_ylim(50, 40000)
+        ax.yaxis.set_major_formatter(plt.FuncFormatter(
+            lambda v, _: {100: "100", 1000: "1k", 10000: "10k"}.get(int(round(v)), "")))
+        ax.set_title(title, fontsize=10)
+        ax.grid(axis="x", visible=False)
+    axes[0].set_ylabel("Median vehicles per recall (log)")
+    cs.save(fig, FIG / "exposure_drivers.png")
+
+
 def main(data_path=RAW_ZIP):
     """Run the full pipeline and write all outputs.
 
@@ -395,7 +460,21 @@ def main(data_path=RAW_ZIP):
                                        lookup_pred=np.round(10 ** p_lookup).astype(int))
     preds_out.to_csv(OUT / "test_predictions.csv")
 
+    # ---- where recall exposure comes from (all recalls, descriptive) ---------
+    conc = insights.concentration(camp)
+    conc.to_csv(OUT / "exposure_concentration.csv", index=False)
+    comp = insights.by_component(camp)
+    comp.to_csv(OUT / "exposure_by_component.csv", index=False)
+    drv = insights.by_driver(feats)
+    drv.to_csv(OUT / "exposure_drivers.csv", index=False)
+    origin = insights.by_origin(camp)
+    origin.to_csv(OUT / "exposure_by_origin.csv", index=False)
+    sw_trend = insights.software_trend(camp)
+
     # ---- figures -------------------------------------------------------------
+    fig_concentration(conc)
+    fig_components(comp)
+    fig_drivers(drv)
     fig_distribution(camp)
     fig_model_comparison(test_tbl)
     fig_scatter(test, p_ml, p_scope)
@@ -431,6 +510,14 @@ def main(data_path=RAW_ZIP):
             "manufacturers": int(feats["mfr_norm"].nunique()),
             "split_rows": {"train": len(train), "valid": len(valid), "test": len(test)},
             "split_dates": {"train_end": str(TRAIN_END.date()), "valid_end": str(VALID_END.date())},
+        },
+        "exposure": {
+            "total_vehicles_recalled": int(camp["units"].sum()),
+            "share_of_vehicles_in_large_recalls": float(
+                camp.loc[camp["units"] >= LARGE, "units"].sum() / camp["units"].sum()),
+            "concentration": conc.round(4).to_dict(orient="records"),
+            "by_origin": origin.round(4).to_dict(orient="records"),
+            "software_share_of_recalls": sw_trend,
         },
         "validation": v.round(4).to_dict(orient="index"),
         "test": t.round(4).to_dict(orient="index"),

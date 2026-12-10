@@ -146,3 +146,25 @@ def test_unknown_manufacturer_still_scores_with_warning():
     out = predict_recall(good_report(manufacturer="Brand New Trailer Works LLC"), bundle, TODAY)
     assert out["manufacturer_prior_recalls"] == 0
     assert any("earlier recalls found" in w for w in out["warnings"])
+
+
+# ---- exposure analysis -----------------------------------------------------
+
+def test_origin_tags_match_expected_phrases():
+    from recall.insights import tag_origin
+    tags = tag_origin(pd.Series([
+        "The engine control software may cause a stall.",
+        "The bolts may have been improperly torqued.",
+        "The tire placard label may list the wrong pressure.",
+        "The air bag inflator may rupture.",
+    ]))
+    assert tags["Software / programming"].tolist() == [True, False, False, False]
+    assert tags["Assembly / process error"].tolist() == [False, True, False, False]
+    assert tags["Labeling / documentation"].tolist() == [False, False, True, False]
+
+
+def test_concentration_on_known_sizes():
+    from recall.insights import concentration
+    camp = pd.DataFrame({"units": [9000] + [10] * 99})   # 1 big recall of 100
+    c = concentration(camp).set_index("top_share_of_recalls")
+    assert c.loc[0.01, "share_of_vehicles"] == pytest.approx(9000 / 9990)
