@@ -1,0 +1,31 @@
+term,coef,direction
+latch,0.990555913411273,larger
+recalling certain,0.9157183157368949,larger
+vehicles,0.8986264220312797,larger
+trailers,0.7798106961460979,larger
+certain,0.7762270225436845,larger
+school buses,0.7712344844980292,larger
+sonata,0.7361490833870427,larger
+2021 2023,0.7169558031567934,larger
+vision school,0.7141562066731434,larger
+seat,0.7078035707302672,larger
+assist,0.6973491931196615,larger
+jeep,0.6786772407343938,larger
+connector,0.6565571286098756,larger
+cascadia,0.65403917052632,larger
+kia,0.6509581217833929,larger
+recalling model,-1.4392968570930607,smaller
+incorrect,-1.1710890983239266,smaller
+built,-1.053309130466591,smaller
+missing,-1.0441470567718196,smaller
+non school,-0.9861055079685435,smaller
+equipped,-0.9649659086402945,smaller
+non,-0.9514892336723417,smaller
+recalling 2020,-0.8993885349054588,smaller
+transit buses,-0.8896172801351726,smaller
+transit,-0.8656332482477257,smaller
+vehicle manufactured,-0.8587294348010215,smaller
+recalling 2019,-0.8425283650863741,smaller
+installed,-0.8109952948525041,smaller
+electric,-0.7854668525676674,smaller
+properly,-0.7444654333007524,smaller

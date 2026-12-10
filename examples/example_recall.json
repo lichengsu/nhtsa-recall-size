@@ -1,0 +1,15 @@
+{
+  "manufacturer": "Honda (American Honda Motor Co.)",
+  "report_date": "2026-11-20",
+  "vehicles": [
+    {"make": "HONDA", "model": "CR-V", "year": 2023},
+    {"make": "HONDA", "model": "CR-V", "year": 2024},
+    {"make": "HONDA", "model": "CR-V", "year": 2025},
+    {"make": "HONDA", "model": "CIVIC", "year": 2024},
+    {"make": "HONDA", "model": "CIVIC", "year": 2025}
+  ],
+  "components": ["ELECTRICAL SYSTEM: 12V/24V/48V BATTERY: CABLES"],
+  "defect_summary": "American Honda Motor Co. (Honda) is recalling certain 2023-2025 CR-V and 2024-2025 Civic vehicles. The negative battery cable may have been improperly crimped during assembly, which can cause a loss of electrical power.",
+  "consequence_summary": "A loss of electrical power can cause a loss of drive power, increasing the risk of a crash.",
+  "influenced_by": "MFR"
+}

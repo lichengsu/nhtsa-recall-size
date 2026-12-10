@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recall Size Forecast</title>
+<meta name="description" content="Predicting how many vehicles a new NHTSA safety recall will cover, from the defect report alone, and testing it against non-AI rules on 2024-2026 recalls.">
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7;
+    --surface: #fcfcfb;
+    --ink: #0b0b0b;
+    --ink-2: #52514e;
+    --muted: #6f6d68;
+    --rule: #e1e0d9;
+    --accent: #2a78d6;
+    --accent-2: #c94f1f;
+    --callout: #eef4fc;
+    --warn: #fdf3ea;
+    --border: rgba(11, 11, 11, 0.10);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page: #0d0d0d;
+      --surface: #1a1a19;
+      --ink: #f0efec;
+      --ink-2: #c3c2b7;
+      --muted: #a09e97;
+      --rule: #2c2c2a;
+      --accent: #3987e5;
+      --accent-2: #e0733f;
+      --callout: #16202c;
+      --warn: #2a1d14;
+      --border: rgba(255, 255, 255, 0.10);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d;
+    --surface: #1a1a19;
+    --ink: #f0efec;
+    --ink-2: #c3c2b7;
+    --muted: #a09e97;
+    --rule: #2c2c2a;
+    --accent: #3987e5;
+    --accent-2: #e0733f;
+    --callout: #16202c;
+    --warn: #2a1d14;
+    --border: rgba(255, 255, 255, 0.10);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 880px; margin: 0 auto; padding: 48px 16px 80px; }
+  header { margin-bottom: 40px; }
+  .eyebrow { color: var(--muted); font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; margin: 0 0 8px; }
+  h1 { font-size: clamp(28px, 5vw, 38px); line-height: 1.15; margin: 0 0 14px; letter-spacing: -0.01em; }
+  h2 { font-size: 24px; line-height: 1.25; margin: 0 0 10px; }
+  h3 { font-size: 13px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin: 28px 0 6px; }
+  p { margin: 0 0 12px; }
+  .lede { color: var(--ink-2); font-size: 18px; max-width: 68ch; }
+  a { color: var(--accent); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 28px 0 0; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .stat .v { font-size: 28px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .stat .v small { font-size: 15px; color: var(--ink-2); font-weight: 600; }
+  .stat .k { color: var(--ink-2); font-size: 14px; line-height: 1.4; margin-top: 6px; }
+  nav.toc { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 24px 0 0; font-size: 14px; }
+  section { margin-top: 56px; padding-top: 28px; border-top: 1px solid var(--rule); }
+  .snum { color: var(--accent); font-weight: 700; font-size: 14px; margin: 0 0 4px; }
+  figure { margin: 20px 0; }
+  figure img {
+    width: 100%; height: auto; display: block; border-radius: 10px;
+    border: 1px solid var(--border); background: #fcfcfb;
+  }
+  figcaption { color: var(--muted); font-size: 13px; margin-top: 8px; }
+  .table-wrap { overflow-x: auto; margin: 16px 0 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { padding: 8px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
+  th { color: var(--ink-2); font-weight: 600; background: var(--surface); vertical-align: bottom; }
+  th:first-child, td:first-child { text-align: left; }
+  td.wrap { white-space: normal; min-width: 260px; text-align: left; }
+  tr:last-child td { border-bottom: none; }
+  tr.best td { font-weight: 600; }
+  tr.group td { color: var(--muted); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; background: var(--page); }
+  .note { color: var(--muted); font-size: 13px; }
+  .finding {
+    background: var(--callout); border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0;
+    padding: 14px 18px; margin: 20px 0;
+  }
+  .caveat {
+    background: var(--warn); border-left: 3px solid var(--accent-2); border-radius: 0 10px 10px 0;
+    padding: 14px 18px; margin: 20px 0;
+  }
+  .finding p:last-child, .caveat p:last-child { margin-bottom: 0; }
+  ul, ol { padding-left: 22px; margin: 0 0 12px; }
+  li { margin-bottom: 6px; }
+  .io { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+  .io > div { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; }
+  .io h4 { margin: 0 0 6px; font-size: 15px; }
+  .io ul { margin: 0; font-size: 15px; }
+  @media (max-width: 640px) { .io { grid-template-columns: 1fr; } }
+  details { margin: 12px 0; }
+  summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  pre { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
+  code { font-size: 0.9em; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+  pre code { border: none; padding: 0; background: none; }
+  footer { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--rule); color: var(--ink-2); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <p class="eyebrow">15.561 · Homework 4 · NHTSA vehicle safety recalls, 2010–2026</p>
+  <h1>How big will this recall be? Sizing a vehicle recall from the defect report</h1>
+  <p class="lede">When a defect is found, a manufacturer's or supplier's quality team needs a fast estimate of how many vehicles
+    are exposed: how many replacement parts to source, how many dealer hours to book, and how much to reserve. I trained a model on
+    13,817 U.S. vehicle recalls to estimate that number from the defect report alone. Then I tested it on 2,615 recalls
+    filed in 2024–2026 that it never saw, against the rules an analyst would use instead.</p>
+  <div class="stats">
+    <div class="stat"><div class="v">3.6× <small>vs 4.5×</small></div><div class="k">Typical miss of the model vs. the best non-AI rule, on 2024–2026 recalls</div></div>
+    <div class="stat"><div class="v">75% <small>vs 69%</small></div><div class="k">Estimates within 10× of the true count, model vs. rule</div></div>
+    <div class="stat"><div class="v">0.63 <small>vs 0.47</small></div><div class="k">PR-AUC for flagging 100k+ vehicle recalls (base rate 8%)</div></div>
+  </div>
+  <nav class="toc" aria-label="Sections">
+    <a href="#problem">1 Problem</a><a href="#data">2 Data</a><a href="#model">3 Model choice</a>
+    <a href="#eval">4 Evaluation</a><a href="#results">5 Results</a><a href="#fails">6 Where it fails</a>
+    <a href="#robust">7 Bad inputs</a><a href="#limits">8 Limitations</a><a href="#repro">9 Reproduce</a>
+  </nav>
+</header>
+
+<!-- ============================== 1 ============================== -->
+<section id="problem">
+  <p class="snum">1 · The problem</p>
+  <h2>A recall's size is the first number everyone downstream needs</h2>
+  <p>Recalls range from a single vehicle to millions. The median in this data is 396 vehicles, and 7% of recalls cover 100,000 or more.
+    The size drives almost every cost: replacement parts, dealer labor, owner notification, and the financial reserve. A
+    team that has just characterized a defect (which part, which models, which model years) usually does not have the exact
+    affected population yet. Counting it means tracing VINs and production records, which takes time. A supplier whose part went into
+    several manufacturers' vehicles may never see those counts at all.</p>
+
+  <div class="io">
+    <div><h4>Input: what the defect report says</h4>
+      <ul>
+        <li>Manufacturer filing the report</li>
+        <li>Vehicles listed: makes, models, model years</li>
+        <li>Component system(s), e.g. <em>AIR BAGS</em>, <em>POWER TRAIN</em></li>
+        <li>Defect and consequence summaries (free text)</li>
+        <li>Flags: initiated by NHTSA, compliance (FMVSS) recall, do-not-drive / park-outside advisory</li>
+      </ul></div>
+    <div><h4>Output</h4>
+      <ul>
+        <li>Estimated vehicles covered (point estimate)</li>
+        <li>An 80% range around it</li>
+        <li>A "large recall" flag (100k+ vehicles) for capacity planning</li>
+        <li>Warnings when the input is thin, e.g. a manufacturer with no recall history</li>
+      </ul></div>
+  </div>
+
+  <h3>Can this be done without AI?</h3>
+  <p>Yes, roughly, and I built three versions to compare against:</p>
+  <ol>
+    <li><strong>Global median:</strong> always guess the typical recall size.</li>
+    <li><strong>Manufacturer × component lookup:</strong> the median size of this manufacturer's earlier recalls of the same component
+      system, falling back to the manufacturer's overall median, then the component's.</li>
+    <li><strong>Scope rule:</strong> the manufacturer's typical vehicles per model line × the number of model lines (make/model/year)
+      in the report. This is what a careful analyst would do by hand, and it is the strongest non-AI baseline.</li>
+  </ol>
+  <p>The rules break down because size depends on cues that interact. A report that lists six Jeep model lines might cover 300,000
+    vehicles (a design flaw) or seven (a bad batch of connectors). Wording like "vehicles built with a supplier part
+    from a single lot" or "school buses" shifts the answer, and how much depends on who is filing. No single formula captures this,
+    but there are more than 11,000 labelled past recalls to learn the pattern from. That makes it a supervised ML problem.</p>
+</section>
+
+<!-- ============================== 2 ============================== -->
+<section id="data">
+  <p class="snum">2 · Data</p>
+  <h2>Every U.S. vehicle recall since 2010, from NHTSA</h2>
+  <p><strong>Source:</strong> NHTSA Office of Defects Investigation, recall flat file
+    <a href="https://static.nhtsa.gov/odi/ffdd/rcl/FLAT_RCL_POST_2010.zip">FLAT_RCL_POST_2010.zip</a>
+    (field definitions: <a href="https://static.nhtsa.gov/odi/ffdd/rcl/RCL.txt">RCL.txt</a>; overview at
+    <a href="https://www.nhtsa.gov/nhtsa-datasets-and-apis">nhtsa.gov/nhtsa-datasets-and-apis</a>). It is public U.S. DOT data. I used the
+    snapshot downloaded on 10 Dec 2026, and that exact file is in the repository so the numbers reproduce.</p>
+  <ul>
+    <li>The raw file has 249,128 rows, one per recall × make × model × model year × component. I collapsed it to <strong>one row per
+      recall campaign</strong> and kept only vehicle recalls (dropping equipment, tire, and child-seat recalls), which leaves
+      <strong>13,817 recalls</strong> from 1,027 manufacturers. Four had a missing or zero count and were dropped.</li>
+    <li><strong>Label:</strong> <code>POTAFF</code>, the potential number of units affected, which the manufacturer reports. Because sizes
+      span 1 to 6.3 million, the model predicts log<sub>10</sub>(vehicles).</li>
+    <li><strong>Features:</strong> scope counts (model lines, models, model years, makes), model-year ages, component systems, the
+      NHTSA/compliance/advisory flags, the defect and consequence text (TF-IDF), and each manufacturer's track record:
+      median size of its earlier recalls, overall and per model line. That history uses <em>only recalls filed strictly earlier</em>
+      than the one being predicted.</li>
+  </ul>
+  <figure>
+    <img src="figures/size_distribution.png" alt="Histogram of recall sizes on a log scale, peaking around 100 to 1,000 vehicles with a long tail past one million.">
+    <figcaption>Figure 1. Recall sizes across all 13,817 vehicle recalls. A size estimate that is off by a factor of 3 is still useful.
+      One that is off by 1,000× is not, so errors are measured as ratios.</figcaption>
+  </figure>
+
+  <h3>What I deliberately left out (leakage checks)</h3>
+  <ul>
+    <li><strong>Counts stated in the text.</strong> In about 0.5% of reports the defect text states the exact vehicle count. All comma-grouped and
+      5+ digit numbers are masked before the model sees the text. Model years are kept because they describe scope.</li>
+    <li><strong>Corrective-action text, notes, owner-notification date.</strong> These are written or updated after filing, and
+      they sometimes mention numbers or later events.</li>
+    <li><strong>Production begin/end dates.</strong> These would be predictive, but they are missing for 73–98% of 2020–2024 recalls and
+      for under 3% of 2015–2019 recalls. A feature whose availability changes by year would make the test results depend on how
+      NHTSA filled the field, not on the defect.</li>
+  </ul>
+</section>
+
+<!-- ============================== 3 ============================== -->
+<section id="model">
+  <p class="snum">3 · Model choice</p>
+  <h2>Two complementary models, averaged</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Option</th><th>Why consider it</th><th>Tradeoff</th></tr></thead>
+    <tbody>
+      <tr><td>Ridge regression<br>(TF-IDF text + features)</td><td class="wrap">Reads all ~32,000 text words and word pairs directly, is fast, and every coefficient can be inspected.</td>
+        <td class="wrap">Linear, so it can't learn that "six model lines" means something different for a trailer maker than for Ford.</td></tr>
+      <tr><td>LightGBM gradient boosting<br>(features + 64 text dimensions)</td><td class="wrap">Learns interactions and thresholds between manufacturer history and scope, and is robust to skewed inputs.</td>
+        <td class="wrap">Sees the text only through a compressed summary (SVD) and is harder to explain.</td></tr>
+      <tr class="best"><td>Average of the two (chosen)</td><td class="wrap">Their errors are only partly correlated, and the average beat both on validation.</td>
+        <td class="wrap">Twice the fitting, though the whole pipeline still runs in about a minute on a laptop.</td></tr>
+      <tr><td>Large language model, zero-shot</td><td class="wrap">Could read the defect text with world knowledge (e.g. that a CR-V sells a few hundred thousand a year).</td>
+        <td class="wrap">Not chosen: it can't learn the 13k labelled examples without fine-tuning, its numeric guesses can't be audited,
+          results aren't reproducible across API versions, and it costs money per recall. A good follow-up, not a first model.</td></tr>
+    </tbody>
+  </table></div>
+  <p>Both models predict log<sub>10</sub>(vehicles). LightGBM uses an absolute-error objective so a handful of multi-million-vehicle
+    recalls cannot dominate the fit. I selected Ridge's penalty, the LightGBM settings, and the averaging using only the validation years (below).
+    I also tried a dedicated "large recall" classifier (logistic regression and LightGBM). It ranked large recalls no better than simply
+    sorting by the predicted size (validation PR-AUC 0.70 vs 0.70), so one model serves both purposes.</p>
+</section>
+
+<!-- ============================== 4 ============================== -->
+<section id="eval">
+  <p class="snum">4 · How I evaluated it</p>
+  <h2>Train on the past, test on the future</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Split</th><th>Report filed</th><th>Recalls</th><th>Used for</th></tr></thead>
+    <tbody>
+      <tr><td>Training</td><td>2010 – 2021</td><td>9,375</td><td class="wrap">Fitting models during development</td></tr>
+      <tr><td>Validation</td><td>2022 – 2023</td><td>1,827</td><td class="wrap">Choosing models and settings, and sizing the 80% range</td></tr>
+      <tr class="best"><td>Test</td><td>Jan 2024 – Dec 2026</td><td>2,615</td><td class="wrap">Scored once at the end, after refitting on 2010–2023</td></tr>
+    </tbody>
+  </table></div>
+  <p>A random split would let the model learn from a 2025 recall to predict a 2023 one from the same campaign family. Splitting by
+    time mirrors real use. The baselines get the same manufacturer history the model gets, so the comparison is fair.</p>
+
+  <h3>Metrics, and why these</h3>
+  <ul>
+    <li><strong>Typical miss (×)</strong>: the median of predicted ÷ actual, taken in whichever direction is larger. "3.6×" means half
+      of estimates are within a factor of 3.6. Errors are multiplicative, so this reads naturally.</li>
+    <li><strong>Mean absolute error in log<sub>10</sub> units</strong>: the main number for statistical comparison, with
+      bootstrap 95% confidence intervals (2,000 resamples of the test recalls).</li>
+    <li><strong>Within 2× / within 10×</strong>: shares of estimates that are good enough for detailed planning, and good enough to
+      get the order of magnitude right.</li>
+    <li><strong>PR-AUC and precision/recall when flagging the top 10%</strong>: for the 100k+ "large recall" decision. Only 8% of
+      recalls are large, so accuracy and ROC-AUC would look flattering. PR-AUC focuses on whether the flags are right.</li>
+    <li><strong>Coverage of the 80% range</strong>: does the stated uncertainty hold on new data?</li>
+  </ul>
+</section>
+
+<!-- ============================== 5 ============================== -->
+<section id="results">
+  <p class="snum">5 · Results</p>
+  <h2>The model beats every non-AI rule, but it is still a rough estimate</h2>
+  <figure>
+    <img src="figures/model_comparison.png" alt="Bar chart: typical miss on the test set. Global median 10.7x, lookup 6.4x, scope rule 4.5x, Ridge 4.0x, LightGBM 3.7x, ensemble 3.6x.">
+    <figcaption>Figure 2. Typical miss on the 2,615 test recalls (lower is better). Gray bars are non-AI rules, green are the two
+      models, and blue is the average of the two (the final model).</figcaption>
+  </figure>
+
+  <div class="table-wrap"><table>
+    <thead><tr><th>Method (test set, 2024–2026)</th><th>Typical<br>miss</th><th>MAE, log<sub>10</sub><br>[95% CI]</th><th>Within<br>2×</th><th>Within<br>10×</th><th>Large-recall<br>PR-AUC [95% CI]</th><th>Precision /<br>recall, top 10%</th></tr></thead>
+    <tbody>
+      <tr class="group"><td colspan="7">Non-AI</td></tr>
+      <tr><td>Global median</td><td>10.7×</td><td>1.163 [1.133, 1.194]</td><td>15%</td><td>49%</td><td>–</td><td>–</td></tr>
+      <tr><td>Manufacturer × component lookup</td><td>6.4×</td><td>0.994 [0.965, 1.025]</td><td>20%</td><td>60%</td><td>0.23 [0.19, 0.28]</td><td>26% / 33%</td></tr>
+      <tr><td>Scope rule (per-line size × lines)</td><td>4.5×</td><td>0.822 [0.797, 0.849]</td><td>26%</td><td>69%</td><td>0.47 [0.40, 0.54]</td><td>45% / 58%</td></tr>
+      <tr class="group"><td colspan="7">Machine learning</td></tr>
+      <tr><td>Ridge (text + features)</td><td>4.0×</td><td>0.731 [0.708, 0.752]</td><td>26%</td><td>73%</td><td>0.62 [0.56, 0.68]</td><td>53% / 69%</td></tr>
+      <tr><td>LightGBM (features + text)</td><td>3.7×</td><td>0.728 [0.705, 0.752]</td><td>28%</td><td>74%</td><td>0.60 [0.53, 0.67]</td><td>50% / 64%</td></tr>
+      <tr class="best"><td>Ensemble (chosen)</td><td>3.6×</td><td>0.713 [0.690, 0.736]</td><td>28%</td><td>75%</td><td>0.63 [0.56, 0.69]</td><td>53% / 68%</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Top 10% = the 262 recalls with the highest predicted size. Large = 100,000+ vehicles (8% of test recalls). Validation results
+    (2022–2023) showed the same ordering: ensemble 3.8× vs. scope rule 4.5×. The full table is in <code>outputs/validation_results.csv</code>.</p>
+
+  <div class="finding">
+    <p><strong>Against the best non-AI rule:</strong> the model's mean log error is 0.109 lower (95% CI 0.091 to 0.126, and better in all
+      2,000 bootstrap resamples). That cuts the typical miss from 4.5× to 3.6×, and the share of recalls sized within 10× rises from 69% to 75%. For
+      capacity planning, flagging the top 10% catches 68% of large recalls at 53% precision, against 58% at 45% for the rule.</p>
+  </div>
+
+  <figure>
+    <img src="figures/predicted_vs_actual.png" alt="Two scatter plots of predicted vs actual vehicles on log axes. The model's cloud is tighter around the diagonal than the scope rule's, especially for recalls above 100k.">
+    <figcaption>Figure 3. Each dot is one test recall. Dashed lines mark 10× too high or too low. The scope rule compresses big
+      recalls toward 10k–100k. The model reaches the 100k–1M range more often, but both over-predict the smallest recalls.</figcaption>
+  </figure>
+
+  <figure>
+    <img src="figures/large_recall_pr.png" alt="Precision-recall curves for flagging 100k+ recalls. The ensemble curve sits above the scope rule, which sits above the lookup.">
+    <figcaption>Figure 4. Flagging large recalls. At every recall level the model's flags are more often right than the scope rule's.</figcaption>
+  </figure>
+
+  <h3>Does reading the defect text matter?</h3>
+  <p>I refit the same ensemble with the text removed. Text-free ML already beats the scope rule (MAE 0.735 vs. 0.822), so most
+    of the gain comes from learning how to <em>combine</em> manufacturer history with scope. Adding the text improves things further,
+    by a smaller but clear margin: MAE 0.713 vs. 0.735 (95% CI of the gain 0.014 to 0.030), typical miss 3.6× vs. 3.8×, and large-recall
+    PR-AUC 0.63 vs. 0.58.</p>
+  <figure>
+    <img src="figures/drivers.png" alt="Left: LightGBM gain shares; text summary dimensions largest, then manufacturer's past vehicles per model line. Right: Ridge text terms; 'latch', 'recalling certain', 'trailers' push estimates up, 'recalling model', 'incorrect', 'built', 'missing' push down.">
+    <figcaption>Figure 5. Left: what the tree model splits on. Right: the words that move Ridge's estimate most. "Incorrect",
+      "built", "missing" and "installed" signal assembly mistakes, which tend to hit a small batch. "Recalling certain [years]" is how large
+      manufacturers phrase broad campaigns.</figcaption>
+  </figure>
+  <div class="caveat">
+    <p><strong>Read the left panel with care.</strong> Gain importance credits text with 57% of the tree model's splits, but removing
+      the text changes LightGBM's own error very little (0.728 → 0.734). The 64 text dimensions are many weak, interchangeable splits
+      that add up. The ablation is the honest measure of what the text is worth. Some "words" are also brand names (<em>jeep</em>,
+      <em>kia</em>, <em>sonata</em>), so part of what the text adds is simply knowing the brand.</p>
+  </div>
+
+  <h3>Is the 80% range honest?</h3>
+  <p>The range comes from the spread of validation errors: 0.06× to 12× the point estimate. On the test recalls it contained the
+    true count <strong>81%</strong> of the time, so the stated uncertainty holds up. The range is also very wide. That's the honest picture
+    of how much the defect report alone can tell you.</p>
+</section>
+
+<!-- ============================== 6 ============================== -->
+<section id="fails">
+  <p class="snum">6 · Where it still fails</p>
+  <h2>Small follow-up recalls from big manufacturers, and the middle of the range</h2>
+  <figure>
+    <img src="figures/error_by_segment.png" alt="Grouped bars of mean absolute error. By manufacturer history the model beats the rule in all three groups. By actual size the model is better for under 1,000 and for 100k+, but slightly worse for 1k to 99k.">
+    <figcaption>Figure 6. Mean log error by segment, test set. The model helps most for new manufacturers and for the extremes.
+      It is <em>slightly worse</em> than the scope rule for mid-size recalls (1k–99k vehicles).</figcaption>
+  </figure>
+  <ul>
+    <li><strong>It pulls toward the middle.</strong> On average the model over-predicts recalls under 100 vehicles by 6× (mean log error +0.79) and
+      under-predicts 100k+ recalls by 5× (−0.70). For recalls between 1k and 99k it is a little worse than the scope rule (MAE 0.66–0.71 vs.
+      0.61–0.65). It trades accuracy in the middle for better handling of the tails.</li>
+    <li><strong>Its worst misses share a pattern.</strong> Of the 12 largest test errors, 8 are Chrysler (FCA US) recalls of 1–46
+      vehicles that list many model lines, worded exactly like a broad campaign. Example: "recalling certain 2022-2024 Jeep Grand
+      Cherokee, 2023 Jeep Wagoneer…" covered <strong>7</strong> vehicles, and the model said 75,326. Another: Kia's 2022–2024 EV6/EV9 battery
+      recall covered 8 vehicles, and the model predicted 78,759. Nothing in the report's structure says "a handful of VINs".</li>
+    <li><strong>Re-recalls slip through.</strong> "Ford is recalling one 2024 Mustang that was repaired incorrectly under recall 24V802"
+      was predicted at 3,036. The word "one" is a stop word, and a follow-up to an earlier recall is not something the model has a feature for.</li>
+    <li><strong>Air bag and power-train recalls are hardest</strong> (MAE 1.0 and 0.9). These are systems where the same part may be
+      recalled for one bad lot or for an entire platform.</li>
+  </ul>
+  <p class="note">All 12 worst misses with their text are in <code>outputs/test_worst_misses.csv</code>, and every test prediction is in
+    <code>outputs/test_predictions.csv</code>.</p>
+</section>
+
+<!-- ============================== 7 ============================== -->
+<section id="robust">
+  <p class="snum">7 · Errors and unexpected inputs</p>
+  <h2>The prediction tool refuses bad input instead of guessing</h2>
+  <p><code>predict.py</code> scores one new recall described in JSON. Validation (<code>recall/predict.py</code>) separates two kinds of problem:</p>
+  <ul>
+    <li><strong>Hard errors stop with a clear message and exit code 2:</strong> missing manufacturer, vehicles or components; a make
+      without a model; a non-numeric or impossible model year; a malformed or pre-2010 date; an unknown "influenced by" value; and malformed JSON.
+      If the model hasn't been built yet, it exits with code 3 and says to run <code>run_all.py</code>.</li>
+    <li><strong>Soft problems still produce a prediction, with warnings:</strong> an empty defect summary, a component system never seen in
+      training, missing model years, duplicate vehicle rows (dropped), text over NHTSA's 6,000-character limit (truncated), a missing
+      date (today is used), and a manufacturer with fewer than 3 earlier recalls ("expect a wider error").</li>
+  </ul>
+  <pre><code>$ python predict.py examples/example_recall.json
+{ "predicted_vehicles": 18131, "interval_80": [1062, 219979], "large_recall": false,
+  "scope_rule_estimate": 22397, "manufacturer_prior_recalls": 288, "warnings": [] }
+
+$ python predict.py examples/bad_recall.json
+Error: vehicles[0].year must be a number, got 'twenty'.</code></pre>
+  <p>The loader also checks the raw file. It must have NHTSA's documented 29 columns, each recall must report exactly one vehicle count,
+    and rows with missing counts or dates are dropped and counted. The 23 automated tests (<code>tests/</code>) cover each input error,
+    the number masking, the rule that history uses only <em>strictly earlier</em> recalls (same-day recalls cannot see each other),
+    the metrics on hand-checked values, and an end-to-end prediction.</p>
+</section>
+
+<!-- ============================== 8 ============================== -->
+<section id="limits">
+  <p class="snum">8 · Limitations</p>
+  <h2>What this model can't know</h2>
+  <ul>
+    <li><strong>No production or sales volumes.</strong> The model doesn't know that a CR-V model year runs to a few hundred thousand vehicles while a
+      motorhome line may be a few hundred. It infers volume from the manufacturer's past recalls. For the example Honda recall above it predicts 18k, which is
+      probably low. Joining public registration or sales data by make/model/year is the most promising improvement.</li>
+    <li><strong>The inputs come from the final, filed report.</strong> In real use the model lines would be known before the VIN count,
+      but they might be listed less precisely than in the filed version. Test accuracy may therefore be slightly optimistic for very early use.</li>
+    <li><strong>Labels can change.</strong> Manufacturers sometimes amend the affected population after filing. The newest test recalls
+      (late 2026) may not be final.</li>
+    <li><strong>Manufacturer history is used up to the day before each report.</strong> For a manufacturer the model has never seen, it
+      falls back to scope and text and its error is wider. The tool warns when that happens.</li>
+    <li><strong>This is an estimate, not a VIN count.</strong> With a typical miss of 3.6×, it is for early planning and triage. It is not a
+      substitute for the population analysis the Part 573 report legally requires.</li>
+  </ul>
+</section>
+
+<!-- ============================== 9 ============================== -->
+<section id="repro">
+  <p class="snum">9 · Reproduce</p>
+  <h2>Code and data</h2>
+  <p>Repository: <a href="https://github.com/lichengsu/nhtsa-recall-size">github.com/lichengsu/nhtsa-recall-size</a>. It contains the
+    NHTSA snapshot used here, all code, the test suite, and the tables behind every number on this page.</p>
+  <pre><code>python -m venv .venv &amp;&amp; .venv\Scripts\activate   # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python run_all.py          # about 1 minute: every figure, table and outputs/key_numbers.json
+python -m pytest -q        # 23 tests
+python predict.py examples/example_recall.json</code></pre>
+</section>
+
+<footer>
+  <p>Data: U.S. DOT / NHTSA Office of Defects Investigation recall file, snapshot of 10 Dec 2026. The analysis and code were built with
+    Claude Code as an AI coding assistant. I chose the problem and reviewed the evaluation design, leakage checks and claims.</p>
+  <p>15.561 · Fall 2026 · Homework 4</p>
+</footer>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,26 @@
+feature,gain_share
+Defect & consequence text,0.5730368134242694
+Mfr's past vehicles per model line,0.12832661721800814
+Mfr's past median recall size,0.07284965056953396
+Model lines listed (make/model/year),0.06580400721633008
+Rows in the report,0.028281777074387192
+Model years listed,0.027758736059012308
+Mfr's number of past recalls,0.01764804340950543
+Age of oldest model year,0.015477258836404759
+Component's past median size,0.013548503089861896
+"Mfr's past size, same component",0.012485572555660667
+Report year,0.007454383878119078
+Models listed,0.007005145346331329
+"Mfr's past recalls, same component",0.006978899910141933
+Age of newest model year,0.006939114644278881
+Model-year span,0.005303619760654778
+Component system,0.004161953993507639
+odi_influenced,0.002581750786857675
+Makes listed,0.0016027205869194284
+History missing,0.0014951811036350937
+Components listed,0.0005185223244421215
+ovsc_influenced,0.0004911708309557353
+fmvss_compliance,0.00017693061532115463
+park_outside,7.362676586139106e-05
+do_not_drive,0.0
+unknown_my,0.0

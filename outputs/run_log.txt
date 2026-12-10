@@ -1,0 +1,34 @@
+Loading FLAT_RCL_POST_2010.zip
+Recalls: train 9375, validation 1827, test 2615
+
+Validation (fit 2010-2021, scored 2022-2023)
+                                    typical_factor  mae_log10  within_2x  within_10x  spearman  pr_auc  precision_at_top  recall_at_top
+method                                                                                                                                 
+Global median                               10.500      1.153      0.172       0.490       NaN     NaN               NaN            NaN
+Manufacturer × component lookup              6.575      1.005      0.192       0.585     0.449   0.261             0.251          0.333
+Scope rule (per-line size × lines)           4.488      0.815      0.248       0.684     0.652   0.592             0.448          0.594
+Ridge (text + features)                      4.048      0.729      0.262       0.715     0.726   0.691             0.546          0.725
+LightGBM (features + text)                   3.856      0.720      0.273       0.738     0.718   0.687             0.525          0.696
+Ensemble (Ridge + LightGBM)                  3.822      0.707      0.281       0.734     0.731   0.702             0.541          0.717
+
+Test (fit 2010-2023, scored 2024-2026)
+                                    typical_factor  mae_log10  within_2x  within_10x  spearman  pr_auc  precision_at_top  recall_at_top  mae_ci_low  mae_ci_high
+method                                                                                                                                                          
+Global median                               10.730      1.163      0.151       0.487       NaN     NaN               NaN            NaN       1.133        1.194
+Manufacturer × component lookup              6.408      0.994      0.197       0.599     0.467   0.227             0.256          0.330       0.965        1.025
+Scope rule (per-line size × lines)           4.531      0.822      0.255       0.690     0.652   0.467             0.450          0.581       0.797        0.849
+Ridge (text + features)                      4.004      0.731      0.262       0.733     0.728   0.618             0.534          0.690       0.708        0.752
+LightGBM (features + text)                   3.740      0.728      0.281       0.743     0.721   0.602             0.496          0.640       0.705        0.752
+Ensemble (Ridge + LightGBM)                  3.623      0.713      0.278       0.754     0.733   0.625             0.527          0.680       0.690        0.736
+
+Text ablation (test)
+                       typical_factor  mae_log10  within_2x  within_10x  spearman  pr_auc  precision_at_top  recall_at_top
+method                                                                                                                    
+Ensemble without text           3.838      0.735      0.267       0.735     0.715   0.583             0.515          0.665
+Ensemble with text              3.623      0.713      0.278       0.754     0.733   0.625             0.527          0.680
+With-text minus no-text MAE: {'diff': -0.022, 'ci_low': -0.03, 'ci_high': -0.014, 'p_not_better': 0.0}
+No-text minus scope rule MAE: {'diff': -0.087, 'ci_low': -0.104, 'ci_high': -0.07, 'p_not_better': 0.0}
+
+Ensemble MAE minus scope rule MAE: {'diff': -0.109, 'ci_low': -0.126, 'ci_high': -0.091, 'p_not_better': 0.0}
+80% interval: x0.06 to x12.13; test coverage 81.0%
+Wrote outputs/, docs/figures/, models/
