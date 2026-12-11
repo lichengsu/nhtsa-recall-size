@@ -129,7 +129,9 @@ def validate(report, known_systems, today=None):
     comps = report.get("components") or []
     if isinstance(comps, str):
         comps = [comps]
-    systems = sorted({str(c).split(":")[0].strip().upper() for c in comps if str(c).strip()})
+    # Keep the order given: the first listed component is treated as the primary one.
+    systems = list(dict.fromkeys(str(c).split(":")[0].strip().upper()
+                                 for c in comps if str(c).strip()))
     if not systems:
         raise RecallInputError("'components' is required, e.g. [\"AIR BAGS\"].")
     unknown = [s for s in systems if s not in known_systems]
@@ -168,7 +170,7 @@ def validate(report, known_systems, today=None):
         "max_model_year": years.max() if len(years) else np.nan,
         "n_components": len(systems),
         "makes": "|".join(sorted(vdf["make"].unique())),
-        "systems": "|".join(systems),
+        "systems": "|".join(sorted(systems)),
         "primary_system": systems[0],
         "n_make_model_years": len(vdf),
     }], index=["new"])
@@ -184,9 +186,10 @@ def predict_recall(report, bundle, today=None):
         today (datetime.date | None): Reference date for input checks.
 
     Returns:
-        dict: Point estimate, 80% interval, large-recall flag, the scope-rule
-        estimate for comparison, how much manufacturer history was found,
-        and any warnings.
+        dict: Point estimate, 80% interval, large-recall flag (forecast
+        100k+), escalation flag (forecast at or above the threshold set on
+        validation data), the scope-rule estimate for comparison, how much
+        manufacturer history was found, and any warnings.
 
     Raises:
         RecallInputError: If the report cannot be scored.
@@ -205,6 +208,8 @@ def predict_recall(report, bundle, today=None):
         "interval_80": [max(1, int(round(10 ** (log_pred + lo)))),
                         int(round(10 ** (log_pred + hi)))],
         "large_recall": bool(10 ** log_pred >= bundle["large_threshold"]),
+        "escalate": bool(10 ** log_pred >= bundle.get("escalation_threshold",
+                                                      bundle["large_threshold"])),
         "scope_rule_estimate": int(round(10 ** scope)),
         "manufacturer_prior_recalls": int(row["mfr_prior_count"]),
         "warnings": warnings,

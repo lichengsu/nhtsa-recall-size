@@ -30,5 +30,19 @@ With-text minus no-text MAE: {'diff': -0.022, 'ci_low': -0.03, 'ci_high': -0.014
 No-text minus scope rule MAE: {'diff': -0.087, 'ci_low': -0.104, 'ci_high': -0.07, 'p_not_better': 0.0}
 
 Ensemble MAE minus scope rule MAE: {'diff': -0.109, 'ci_low': -0.126, 'ci_high': -0.091, 'p_not_better': 0.0}
+Escalation rules (test): {'model': {'threshold_vehicles': 14408.425, 'flagged': 404, 'flag_share': 0.154, 'precision': 0.423, 'recall': 0.842}, 'scope_rule': {'threshold_vehicles': 14306.0, 'flagged': 398, 'flag_share': 0.152, 'precision': 0.382, 'recall': 0.749}}
+Monthly top-10% review (test): {'months': 36, 'recalls': 2615, 'reviewed': 276, 'large_recalls': 203, 'caught_model': 140, 'caught_scope_rule': 120, 'share_model': 0.6896551724137931, 'share_scope_rule': 0.5911330049261084}
+Use case 2026-11: 67 recalls; walkthrough 26V733000
+ rank  campaign                             manufacturer                 component  model_lines  forecast  range_low  range_high  escalate  scope_rule  actual
+    1 26V748000 Toyota Motor Engineering & Manufacturing                  AIR BAGS           24    143419       8405     1740080      True      283368  314029
+    2 26V733000                BMW of North America, LLC ENGINE AND ENGINE COOLING           53    143230       8393     1737779      True       20707  720796
+    3 26V781000                       Ford Motor Company ENGINE AND ENGINE COOLING           13     68664       4024      833089      True       39074   56384
+    4 26V782000                       Ford Motor Company ENGINE AND ENGINE COOLING            7     66247       3882      803764      True       21040  704152
+    5 26V728000                    Hyundai Motor America                  AIR BAGS            9     47454       2781      575747      True       47588   37901
+    6 26V756000                   Chrysler (FCA US, LLC)         EXTERIOR LIGHTING            3     41238       2417      500332      True       15474   82843
+    7 26V750000 Toyota Motor Engineering & Manufacturing ENGINE AND ENGINE COOLING            4     26298       1541      319074      True       47228   62490
+    8 26V765000         Honda (American Honda Motor Co.)                  AIR BAGS            7     26010       1524      315575      True       30875  810592
+    9 26V772000                   Chrysler (FCA US, LLC) ENGINE AND ENGINE COOLING            5     23899       1400      289956      True       25790   81541
+   10 26V773000                   Chrysler (FCA US, LLC) ENGINE AND ENGINE COOLING            3     16873        989      204715      True       15474      88
 80% interval: x0.06 to x12.13; test coverage 81.0%
 Wrote outputs/, docs/figures/, models/

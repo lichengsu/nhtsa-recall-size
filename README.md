@@ -4,6 +4,7 @@ Code for 15.561 Homework 4. It has two parts:
 
 1. **Exposure analysis:** where U.S. vehicle recall volume comes from (concentration, component systems, and the characteristics of large recalls), using every NHTSA vehicle recall filed in 2010–2026.
 2. **Recall-size forecast:** a model that predicts **how many vehicles a new recall will cover** from the defect report alone (manufacturer, vehicles listed, component, defect text). It is compared with rule-based methods on recalls filed in 2024–2026.
+3. **Application:** the deployed tool scores every recall filed in November 2026 as an OEM escalation screen, with a walkthrough of one campaign.
 
 **Webpage with the findings:** https://lichengsu.github.io/nhtsa-recall-size/
 
@@ -29,7 +30,7 @@ Activate the environment (`.venv\Scripts\activate` on Windows, `source .venv/bin
 ```bash
 pip install -r requirements.txt
 python run_all.py          # ~1 minute: figures, tables, model, key numbers
-python -m pytest -q        # 25 tests
+python -m pytest -q        # 27 tests
 ```
 
 `run_all.py` reads the committed snapshot and regenerates every figure in `docs/figures/` and every table in `outputs/`. It prints the validation and test tables and writes the headline numbers to `outputs/key_numbers.json`. It also saves the fitted model to `models/recall_size_model.joblib`, which `predict.py` uses and which is not committed. Results are deterministic (seed 561). Expected console output is in `outputs/run_log.txt`.
@@ -59,7 +60,7 @@ Input is a JSON object:
 | `influenced_by` | no (default `MFR`) | `MFR`, `ODI` or `OVSC` |
 | `fmvss`, `do_not_drive`, `park_outside` | no | `"208"`, `true`, `false` |
 
-The output is the predicted vehicle count, an 80% range, a 100k+ "large recall" flag, the scope-rule estimate for comparison, and any warnings. Invalid input exits with code 2 and a message naming the bad field (see `examples/bad_recall.json`). A missing model exits with code 3.
+The output is the predicted vehicle count, an 80% range, a 100k+ "large recall" flag, an `escalate` flag (forecast at or above 14,408 vehicles, the threshold set on validation data to catch 80% of 100k+ recalls), the scope-rule estimate for comparison, and any warnings. Invalid input exits with code 2 and a message naming the bad field (see `examples/bad_recall.json`). A missing model exits with code 3.
 
 ## Where each result on the webpage comes from
 
@@ -78,7 +79,10 @@ The output is the predicted vehicle count, an 80% range, a 100k+ "large recall" 
 | Text ablation | `text_ablation` | `outputs/test_text_ablation.csv` |
 | Fig 7: model drivers | `lgbm_importance`, `ridge_text_terms` | `docs/figures/drivers.png`, `outputs/lgbm_feature_importance.csv`, `outputs/ridge_text_terms.csv` |
 | 80% range coverage | `run_all.py` | `outputs/key_numbers.json` → `interval_80` |
-| Fig 8 and failure analysis | `segment_table`, worst-miss export | `docs/figures/error_by_segment.png`, `outputs/test_segments.csv`, `outputs/test_worst_misses.csv` |
+| Fig 9 and failure analysis | `segment_table`, worst-miss export | `docs/figures/error_by_segment.png`, `outputs/test_segments.csv`, `outputs/test_worst_misses.csv` |
+| Section 6: escalation threshold, 36-month screening results | `recall/use_case.py` (`escalation_threshold`, `monthly_review_capture`) | `outputs/key_numbers.json` → `use_case` |
+| Fig 8: November 2026 triage board | `use_case.score_month`, `fig_triage` (runs the `predict.py` tool on each filed report) | `docs/figures/use_case_triage.png`, `outputs/use_case_2026-11.csv` |
+| BMW walkthrough | `use_case.report_from_records` | `examples/use_case_26V733000.json`; run `python predict.py examples/use_case_26V733000.json` |
 | Data counts (13,817 recalls, splits) | `recall/load_data.py` | `outputs/key_numbers.json` → `data` |
 
 ## Repository layout
@@ -93,13 +97,14 @@ recall/
   models.py           Ridge (TF-IDF), LightGBM (features + SVD text), and their average
   evaluate.py         Log-scale error metrics, PR-AUC, bootstrap confidence intervals
   insights.py         Exposure analysis: concentration, components, drivers, defect origin
+  use_case.py         Application: rebuild tool inputs from filed reports, monthly triage, escalation threshold
   predict.py          Input validation and scoring for one new recall
   chart_style.py      Shared matplotlib style
 run_all.py            Runs everything; writes outputs/, docs/figures/, models/
 predict.py            Command-line scorer for a JSON recall description
 download_data.py      Optional: fetch the latest NHTSA file into data/latest/
 tests/                pytest suite: bad inputs, leakage guards, metrics, exposure analysis, end-to-end
-examples/             A valid and an invalid recall description
+examples/             A valid and an invalid recall description, and the Section 6 walkthrough input
 docs/                 The webpage (GitHub Pages) and its figures
 outputs/              Tables and key numbers behind the webpage
 ```

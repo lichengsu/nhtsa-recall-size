@@ -1,0 +1,281 @@
+{
+  "manufacturer": "BMW of North America, LLC",
+  "report_date": "2026-11-04",
+  "vehicles": [
+    {
+      "make": "BMW",
+      "model": "528XI",
+      "year": 2016
+    },
+    {
+      "make": "BMW",
+      "model": "528XI",
+      "year": 2015
+    },
+    {
+      "make": "BMW",
+      "model": "528XI",
+      "year": 2014
+    },
+    {
+      "make": "BMW",
+      "model": "528I",
+      "year": 2016
+    },
+    {
+      "make": "BMW",
+      "model": "528I",
+      "year": 2015
+    },
+    {
+      "make": "BMW",
+      "model": "528I",
+      "year": 2014
+    },
+    {
+      "make": "BMW",
+      "model": "528XI",
+      "year": 2013
+    },
+    {
+      "make": "BMW",
+      "model": "528I",
+      "year": 2013
+    },
+    {
+      "make": "BMW",
+      "model": "528XI",
+      "year": 2012
+    },
+    {
+      "make": "BMW",
+      "model": "528I",
+      "year": 2012
+    },
+    {
+      "make": "BMW",
+      "model": "X5",
+      "year": 2018
+    },
+    {
+      "make": "BMW",
+      "model": "X5",
+      "year": 2017
+    },
+    {
+      "make": "BMW",
+      "model": "228I",
+      "year": 2014
+    },
+    {
+      "make": "BMW",
+      "model": "228XI",
+      "year": 2014
+    },
+    {
+      "make": "BMW",
+      "model": "228XI",
+      "year": 2016
+    },
+    {
+      "make": "BMW",
+      "model": "228XI",
+      "year": 2015
+    },
+    {
+      "make": "BMW",
+      "model": "228I",
+      "year": 2016
+    },
+    {
+      "make": "BMW",
+      "model": "228I",
+      "year": 2015
+    },
+    {
+      "make": "BMW",
+      "model": "X4",
+      "year": 2018
+    },
+    {
+      "make": "BMW",
+      "model": "X4",
+      "year": 2017
+    },
+    {
+      "make": "BMW",
+      "model": "X4",
+      "year": 2016
+    },
+    {
+      "make": "BMW",
+      "model": "X4",
+      "year": 2015
+    },
+    {
+      "make": "BMW",
+      "model": "328XI",
+      "year": 2013
+    },
+    {
+      "make": "BMW",
+      "model": "328I",
+      "year": 2013
+    },
+    {
+      "make": "BMW",
+      "model": "328XI",
+      "year": 2012
+    },
+    {
+      "make": "BMW",
+      "model": "328I",
+      "year": 2012
+    },
+    {
+      "make": "BMW",
+      "model": "328I",
+      "year": 2016
+    },
+    {
+      "make": "BMW",
+      "model": "328I",
+      "year": 2015
+    },
+    {
+      "make": "BMW",
+      "model": "328I",
+      "year": 2014
+    },
+    {
+      "make": "BMW",
+      "model": "428XI",
+      "year": 2014
+    },
+    {
+      "make": "BMW",
+      "model": "428I",
+      "year": 2014
+    },
+    {
+      "make": "BMW",
+      "model": "328XI",
+      "year": 2016
+    },
+    {
+      "make": "BMW",
+      "model": "328XI",
+      "year": 2015
+    },
+    {
+      "make": "BMW",
+      "model": "328XI",
+      "year": 2014
+    },
+    {
+      "make": "BMW",
+      "model": "428XI",
+      "year": 2016
+    },
+    {
+      "make": "BMW",
+      "model": "428XI",
+      "year": 2015
+    },
+    {
+      "make": "BMW",
+      "model": "428I",
+      "year": 2016
+    },
+    {
+      "make": "BMW",
+      "model": "428I",
+      "year": 2015
+    },
+    {
+      "make": "BMW",
+      "model": "X1",
+      "year": 2015
+    },
+    {
+      "make": "BMW",
+      "model": "X1",
+      "year": 2014
+    },
+    {
+      "make": "BMW",
+      "model": "X1",
+      "year": 2013
+    },
+    {
+      "make": "BMW",
+      "model": "X1",
+      "year": 2012
+    },
+    {
+      "make": "BMW",
+      "model": "Z4",
+      "year": 2016
+    },
+    {
+      "make": "BMW",
+      "model": "Z4",
+      "year": 2015
+    },
+    {
+      "make": "BMW",
+      "model": "Z4",
+      "year": 2013
+    },
+    {
+      "make": "BMW",
+      "model": "Z4",
+      "year": 2014
+    },
+    {
+      "make": "BMW",
+      "model": "Z4",
+      "year": 2012
+    },
+    {
+      "make": "BMW",
+      "model": "X5",
+      "year": 2016
+    },
+    {
+      "make": "BMW",
+      "model": "X3",
+      "year": 2017
+    },
+    {
+      "make": "BMW",
+      "model": "X3",
+      "year": 2016
+    },
+    {
+      "make": "BMW",
+      "model": "X3",
+      "year": 2015
+    },
+    {
+      "make": "BMW",
+      "model": "X3",
+      "year": 2014
+    },
+    {
+      "make": "BMW",
+      "model": "X3",
+      "year": 2013
+    }
+  ],
+  "components": [
+    "ENGINE AND ENGINE COOLING:COOLING SYSTEM:PUMP",
+    "ELECTRICAL SYSTEM:WIRING:CONNECTORS/PLUGS/RECEPTACLES"
+  ],
+  "defect_summary": "BMW of North America, LLC (BMW) is recalling certain 2012-2016 3 Series, 5 Series, Z4, 2012-2015 X1, 2013-2017 X3, 2015-2016 4 Series Gran Coupe, 2 Series Convertible, 2014-2016 328xi Gran Turismo, 2 Series Coupe, 4 Series Convertible, 3 Series Coupe, 3 Series Sportswagon, 2015-2018 X4, and 2016-2018 X5 xDrive40e vehicles. An improperly sealed electrical connector on the water pump may be exposed to water and short circuit. ",
+  "consequence_summary": "A short circuit increases the risk of a fire.",
+  "influenced_by": "MFR",
+  "fmvss": null,
+  "do_not_drive": "No",
+  "park_outside": "Yes"
+}

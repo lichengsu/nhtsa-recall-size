@@ -168,3 +168,30 @@ def test_concentration_on_known_sizes():
     camp = pd.DataFrame({"units": [9000] + [10] * 99})   # 1 big recall of 100
     c = concentration(camp).set_index("top_share_of_recalls")
     assert c.loc[0.01, "share_of_vehicles"] == pytest.approx(9000 / 9990)
+
+
+# ---- use case --------------------------------------------------------------
+
+def test_report_from_records_omits_the_answer():
+    from recall.use_case import report_from_records
+    rec = pd.DataFrame([{
+        "CAMPNO": "26V000001", "MAKETXT": "ACME", "MODELTXT": m, "YEARTXT": y,
+        "COMPNAME": "STRUCTURE:FRAME", "MFGNAME": "Acme Inc.", "RCDATE": "20261101",
+        "DESC_DEFECT": "Acme is recalling certain trailers.", "CONEQUENCE_DEFECT": "Crash risk.",
+        "INFLUENCED_BY": "MFR", "FMVSS": np.nan, "DO_NOT_DRIVE": "No", "PARK_OUTSIDE": "No",
+        "POTAFF": "1234"} for m, y in [("HAULER", "2024"), ("HAULER", "2025"), ("HAULER", "2025")]])
+    r = report_from_records(rec, "26V000001")
+    assert r["report_date"] == "2026-11-01"
+    assert len(r["vehicles"]) == 2                     # duplicate vehicle row collapsed
+    assert "1234" not in str(r)                        # vehicle count never passed in
+    camp, _ = validate(r, SYSTEMS, TODAY)
+    assert camp.iloc[0]["primary_system"] == "STRUCTURE"
+
+
+def test_escalation_threshold_catches_target_share():
+    from recall.use_case import escalation_threshold
+    units = np.array([10, 20, 200_000, 300_000, 400_000, 500_000, 600_000])
+    pred = np.log10([10, 20, 1_000, 2_000, 3_000, 4_000, 5_000])
+    thr = escalation_threshold(units, pred, target_recall=0.8)
+    caught = (10 ** pred[units >= 100_000] >= thr).mean()
+    assert caught >= 0.8

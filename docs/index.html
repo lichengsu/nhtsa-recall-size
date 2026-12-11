@@ -164,6 +164,9 @@
           (2021–2026), and their median size is four times that of the typical recall.</li>
         <li><strong>The forecast outperforms rule-based estimates.</strong> Its typical error is 3.6× against 4.5× for the best rule, and
           it identifies large recalls with materially higher precision (PR-AUC 0.63 vs. 0.47).</li>
+        <li><strong>The forecast works as an escalation screen.</strong> Applied to the 67 recalls filed in November 2026, it escalated
+          11, and those 11 included all four campaigns that exceeded 100,000 vehicles. Across 36 months of held-out filings, its escalation
+          rule caught 84% of large campaigns, against 75% for the rule-based estimate at the same review workload.</li>
       </ul></dd>
       <dt>Implications</dt>
       <dd>Prevention effort is best concentrated on shared, multi-year components and on shortening time to detection. The forecast is
@@ -175,11 +178,12 @@
     <div class="stat"><div class="v">78%</div><div class="k">Share of recalled vehicles from the largest 5% of campaigns</div></div>
     <div class="stat"><div class="v">16×</div><div class="k">Median size of recalls spanning 5–7 model years vs. a single model year</div></div>
     <div class="stat"><div class="v">3.6× <small>vs 4.5×</small></div><div class="k">Typical forecast error, ML model vs. best rule-based method</div></div>
+    <div class="stat"><div class="v">84% <small>vs 75%</small></div><div class="k">Large campaigns caught by the escalation screen, model vs. rule, 2024–2026</div></div>
   </div>
   <nav class="toc" aria-label="Sections">
     <a href="#challenge">1 Challenge</a><a href="#concentration">2 Concentration</a><a href="#drivers">3 Drivers</a>
-    <a href="#forecast">4 Forecast</a><a href="#performance">5 Performance</a><a href="#failures">6 Limits of the forecast</a>
-    <a href="#recommendations">7 Recommendations</a><a href="#appendix">Appendix</a>
+    <a href="#forecast">4 Forecast</a><a href="#performance">5 Performance</a><a href="#application">6 Application</a>
+    <a href="#failures">7 Limits of the forecast</a><a href="#recommendations">8 Recommendations</a><a href="#appendix">Appendix</a>
   </nav>
 </header>
 
@@ -198,8 +202,8 @@
     <li><strong>Planning:</strong> once a defect has been characterized, how many vehicles is the recall likely to cover, and is it likely
       to be a large campaign that requires early escalation?</li>
   </ol>
-  <p>Sections 2–3 address the first question with a descriptive analysis of the full recall history. Sections 4–6 address the second
-    with a forecasting model and an out-of-sample evaluation.</p>
+  <p>Sections 2–3 address the first question with a descriptive analysis of the full recall history. Sections 4–7 address the second:
+    they build a forecasting model, evaluate it out of sample, and apply it to a month of real filings as an OEM would use it.</p>
 </section>
 
 <!-- ============================== 2 ============================== -->
@@ -289,7 +293,7 @@
       <ul>
         <li>Estimated vehicles affected</li>
         <li>80% prediction range</li>
-        <li>Large-campaign flag (100,000+ vehicles) for escalation</li>
+        <li>Escalation flag, calibrated to catch 80% of campaigns of 100,000+ vehicles</li>
         <li>Warnings when inputs are incomplete or the manufacturer has little recall history</li>
       </ul></div>
   </div>
@@ -409,12 +413,97 @@
 </section>
 
 <!-- ============================== 6 ============================== -->
+<section id="application">
+  <p class="snum">6 · Application</p>
+  <h2>Applied to November 2026 filings, the forecast escalated every campaign that became large</h2>
+
+  <h3>How an OEM would use the forecast</h3>
+  <ol>
+    <li><strong>Defect characterized.</strong> Engineering documents the affected part, models, model years, and a defect description,
+      the same content later filed with NHTSA.</li>
+    <li><strong>Forecast generated.</strong> The tool returns, in seconds, an estimated vehicle count, an 80% range, and an escalation
+      flag.</li>
+    <li><strong>Escalated cases planned early.</strong> Recall operations starts parts sourcing, dealer-capacity, and reserve planning
+      using the forecast as the base case and the upper bound of the range as the contingency case. Other cases follow the standard process.</li>
+    <li><strong>Forecast superseded.</strong> Once the VIN-level population count is complete, it replaces the forecast in all plans.</li>
+  </ol>
+  <p>The escalation threshold is a forecast of <strong>14,408 vehicles</strong>. It was set on the 2022–2023 validation data as the level
+    that captures 80% of 100,000+ campaigns, which accounts for the model's tendency to under-forecast the largest recalls. It was not adjusted on the
+    test data.</p>
+
+  <h3>Monthly triage: November 2026</h3>
+  <p>November 2026 is the most recent complete month in the data snapshot. All 67 vehicle recalls filed that month were scored with the
+    deployed tool (<code>predict.py</code>), using only information in each defect report. The model was trained on recalls through
+    December 2023, so none of these campaigns were seen in training.</p>
+  <figure>
+    <img src="figures/use_case_triage.png" alt="Triage board for November 2026: the 12 highest forecasts with 80% ranges, actual counts, and the escalation threshold at 14,408 vehicles. The first 11 are above the threshold and include all four campaigns over 100,000 vehicles.">
+    <figcaption>Figure 8. The 12 highest forecasts among November 2026 filings. Blue dot: forecast. Shaded bar: 80% range. Orange
+      diamond: actual vehicle count reported by the manufacturer. Campaigns to the right of the dashed line are escalated.</figcaption>
+  </figure>
+  <div class="table-wrap"><table>
+    <thead><tr><th>November 2026</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>Vehicle recalls filed</td><td>67</td></tr>
+      <tr><td>Escalated by the forecast</td><td>11 (16%)</td></tr>
+      <tr><td>Campaigns that exceeded 100,000 vehicles</td><td>4</td></tr>
+      <tr class="best"><td>Large campaigns among the escalated 11</td><td>4 of 4</td></tr>
+    </tbody>
+  </table></div>
+  <p>The month also shows the forecast's limits. A Honda air bag campaign (rank 8) was escalated, but it was forecast at 26,010 vehicles
+    and covered 810,592. A Chrysler engine campaign (rank 10) was escalated and covered 88 vehicles. The escalation screen identifies
+    which campaigns need attention. It does not size them precisely.</p>
+
+  <h3>Consistency across all 36 test months</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Screening approach, Jan 2024 – Dec 2026</th><th>Recalls flagged</th><th>Large campaigns caught</th><th>Precision</th></tr></thead>
+    <tbody>
+      <tr class="group"><td colspan="4">Fixed escalation threshold (set on validation data)</td></tr>
+      <tr><td>Rule-based estimate (scope rule)</td><td>15%</td><td>75% (152 of 203)</td><td>38%</td></tr>
+      <tr class="best"><td>Forecast model</td><td>15%</td><td>84% (171 of 203)</td><td>42%</td></tr>
+      <tr class="group"><td colspan="4">Monthly review of the top 10% of each month's filings</td></tr>
+      <tr><td>Rule-based estimate (scope rule)</td><td>10%</td><td>59% (120 of 203)</td><td>–</td></tr>
+      <tr class="best"><td>Forecast model</td><td>10%</td><td>69% (140 of 203)</td><td>–</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Both screens flag almost the same share of recalls, so the comparison holds review workload constant. Source:
+    <code>outputs/key_numbers.json</code> → <code>use_case</code>.</p>
+
+  <h3>Case walkthrough: BMW water-pump connector recall (26V733000)</h3>
+  <p>This campaign was chosen as an illustration because it combines the exposure drivers identified in Section 3: a shared component,
+    many model years, and a long time in the field before the recall.</p>
+  <div class="io">
+    <div><h4>Input: defect report, 4 Nov 2026</h4>
+      <ul>
+        <li>BMW of North America</li>
+        <li>53 model lines: 13 models across 2012–2018 model years (3, 4, 5 Series, X1, X3, X4, X5, Z4 and others)</li>
+        <li>Components: engine cooling (water pump) and electrical connectors</li>
+        <li>Defect: an improperly sealed water-pump connector may short circuit, increasing fire risk</li>
+      </ul></div>
+    <div><h4>Output from <code>predict.py</code></h4>
+      <ul>
+        <li>Forecast: <strong>143,230 vehicles</strong></li>
+        <li>80% range: 8,393 – 1,737,779</li>
+        <li>Escalate: <strong>yes</strong></li>
+        <li>Rule-based (scope) estimate: 20,707</li>
+        <li>Manufacturer history: 379 prior recalls</li>
+      </ul></div>
+  </div>
+  <p><strong>Outcome.</strong> BMW reported <strong>720,796</strong> affected vehicles, within the forecast's 80% range. The rule-based estimate would
+    have put the base case 35× too low. The forecast was still 5× low, but it placed the campaign in the correct planning tier and
+    flagged it for escalation on the day of filing. For parts and dealer planning, the forecast supports a base case near 140,000 vehicles,
+    with supplier capacity for the water pump connector qualified toward the upper end of the range until the VIN count is complete.</p>
+  <pre><code>python predict.py examples/use_case_26V733000.json</code></pre>
+  <p class="note">The input file is built from the filed report by <code>recall/use_case.py</code> and contains no vehicle count. The full
+    November board, including all 67 recalls, is in <code>outputs/use_case_2026-11.csv</code>.</p>
+</section>
+
+<!-- ============================== 7 ============================== -->
 <section id="failures">
-  <p class="snum">6 · Limits of the forecast</p>
+  <p class="snum">7 · Limits of the forecast</p>
   <h2>The forecast is least reliable for small follow-up campaigns and for mid-size recalls</h2>
   <figure>
     <img src="figures/error_by_segment.png" alt="Mean absolute log error by segment. The model is better than the scope rule for all manufacturer-history groups; by actual size it is better below 1,000 and above 100,000 vehicles but slightly worse between 1,000 and 100,000.">
-    <figcaption>Figure 8. Mean absolute log error by segment, test set. The model outperforms the scope rule for manufacturers with
+    <figcaption>Figure 9. Mean absolute log error by segment, test set. The model outperforms the scope rule for manufacturers with
       little recall history and for the smallest and largest campaigns. It is slightly less accurate for campaigns of 1,000–99,999 vehicles.</figcaption>
   </figure>
   <ul>
@@ -433,9 +522,9 @@
     <code>outputs/test_predictions.csv</code>.</p>
 </section>
 
-<!-- ============================== 7 ============================== -->
+<!-- ============================== 8 ============================== -->
 <section id="recommendations">
-  <p class="snum">7 · Recommendations</p>
+  <p class="snum">8 · Recommendations</p>
   <h2>Five actions for OEM quality and recall-operations leadership</h2>
   <ol class="recs">
     <li><strong>Prioritize prevention by exposure, not recall count.</strong>
@@ -451,8 +540,9 @@
       NHTSA-investigation recalls make up 10% of campaigns but 36% of recalled vehicles. Internal escalation criteria that trigger action
       before an investigation opens limit both exposure and regulatory risk.</li>
     <li><strong>Use the forecast at the field-action decision stage.</strong>
-      Apply it to new defect characterizations to start parts, dealer-capacity, and reserve planning early, and to escalate likely
-      100,000+ campaigns. Treat it as a planning estimate with a wide range, superseded by the VIN-level population count once available.</li>
+      Score each new defect characterization and escalate those above the 14,408-vehicle threshold for early parts, dealer-capacity, and
+      reserve planning (Section 6). At a 15% escalation rate this caught 84% of large campaigns in 2024–2026. Treat the forecast as a
+      planning estimate with a wide range, superseded by the VIN-level population count once available.</li>
   </ol>
 </section>
 
@@ -499,13 +589,13 @@
   </ul>
   <pre><code>$ python predict.py examples/example_recall.json
 { "predicted_vehicles": 18131, "interval_80": [1062, 219979], "large_recall": false,
-  "scope_rule_estimate": 22397, "manufacturer_prior_recalls": 288, "warnings": [] }
+  "escalate": true, "scope_rule_estimate": 22397, "manufacturer_prior_recalls": 288, "warnings": [] }
 
 $ python predict.py examples/bad_recall.json
 Error: vehicles[0].year must be a number, got 'twenty'.</code></pre>
   <p>The data loader verifies the file layout against NHTSA's 29 documented fields and checks that each campaign reports a single
-    vehicle count. An automated suite of 25 tests covers input validation, number masking, the strictly-prior history rule, the
-    metrics, the exposure analysis, and an end-to-end forecast.</p>
+    vehicle count. An automated suite of 27 tests covers input validation, number masking, the strictly-prior history rule, the
+    metrics, the exposure analysis, the use-case input builder and escalation threshold, and an end-to-end forecast.</p>
 
   <p class="snum" style="margin-top:36px">Appendix C · Limitations and next steps</p>
   <ul>
@@ -526,8 +616,9 @@ Error: vehicles[0].year must be a number, got 'twenty'.</code></pre>
   <pre><code>python -m venv .venv &amp;&amp; .venv\Scripts\activate   # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 python run_all.py          # about 1 minute: all figures, tables and outputs/key_numbers.json
-python -m pytest -q        # 25 tests
-python predict.py examples/example_recall.json</code></pre>
+python -m pytest -q        # 27 tests
+python predict.py examples/example_recall.json
+python predict.py examples/use_case_26V733000.json   # Section 6 walkthrough</code></pre>
 </section>
 
 <footer>

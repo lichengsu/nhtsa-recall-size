@@ -79,6 +79,53 @@
       "2021_2026": 0.07440147329650092
     }
   },
+  "use_case": {
+    "escalation": {
+      "model": {
+        "threshold_vehicles": 14408.42530788785,
+        "flagged": 404,
+        "flag_share": 0.15449330783938814,
+        "precision": 0.42326732673267325,
+        "recall": 0.8423645320197044
+      },
+      "scope_rule": {
+        "threshold_vehicles": 14305.999999999993,
+        "flagged": 398,
+        "flag_share": 0.15219885277246653,
+        "precision": 0.38190954773869346,
+        "recall": 0.7487684729064039
+      }
+    },
+    "monthly_review_top10pct": {
+      "months": 36,
+      "recalls": 2615,
+      "reviewed": 276,
+      "large_recalls": 203,
+      "caught_model": 140,
+      "caught_scope_rule": 120,
+      "share_model": 0.6896551724137931,
+      "share_scope_rule": 0.5911330049261084
+    },
+    "month": "2026-11",
+    "month_recalls": 67,
+    "month_large": 4,
+    "month_escalated": 11,
+    "month_escalated_large": 4,
+    "walkthrough_campaign": "26V733000",
+    "walkthrough": {
+      "rank": 2,
+      "campaign": "26V733000",
+      "manufacturer": "BMW of North America, LLC",
+      "component": "ENGINE AND ENGINE COOLING",
+      "model_lines": 53,
+      "forecast": 143230,
+      "range_low": 8393,
+      "range_high": 1737779,
+      "escalate": true,
+      "scope_rule": 20707,
+      "actual": 720796
+    }
+  },
   "validation": {
     "Global median": {
       "mae_log10": 1.1528,

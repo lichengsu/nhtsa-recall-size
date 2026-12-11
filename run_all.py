@@ -12,6 +12,7 @@ Steps:
 """
 
 import argparse
+import re
 import json
 import warnings
 from pathlib import Path
@@ -23,11 +24,13 @@ from sklearn.metrics import precision_recall_curve
 
 from recall import chart_style as cs
 from recall import insights
+from recall import use_case as uc
+from recall.predict import load_bundle
 from recall.baselines import BASELINES, GlobalMedian, HistoryLookup, ScopeRule
 from recall.evaluate import (LARGE, bootstrap_mae_diff, bootstrap_metric_ci,
                              classification_metrics, regression_metrics)
 from recall.features import NUMERIC_FEATURES, build_features
-from recall.load_data import RAW_ZIP, TRAIN_END, VALID_END, load_campaigns
+from recall.load_data import RAW_ZIP, TRAIN_END, VALID_END, build_campaigns, read_records
 from recall.models import SEED, Ensemble
 
 warnings.filterwarnings("ignore", category=UserWarning)
@@ -36,6 +39,13 @@ ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "outputs"
 FIG = ROOT / "docs" / "figures"
 MODEL_DIR = ROOT / "models"
+SYSTEM_SHORT = {
+    "ENGINE AND ENGINE COOLING": "Engine cooling", "AIR BAGS": "Air bags",
+    "EXTERIOR LIGHTING": "Exterior lighting", "FUEL SYSTEM, GASOLINE": "Fuel system",
+    "ELECTRICAL SYSTEM": "Electrical", "SERVICE BRAKES, HYDRAULIC": "Brakes",
+    "BACK OVER PREVENTION": "Rear camera", "POWER TRAIN": "Power train",
+}
+WALKTHROUGH = "26V733000"  # BMW water-pump connector recall, Nov 2026
 INTERVAL = (0.10, 0.90)  # 80% prediction interval from validation residuals
 FEATURE_LABELS = {
     "mfr_prior_median_per_line": "Mfr's past vehicles per model line",
@@ -390,6 +400,42 @@ def fig_drivers(drv):
     cs.save(fig, FIG / "exposure_drivers.png")
 
 
+def fig_triage(board, threshold, month):
+    """Monthly triage board: forecast, 80% range and actual for the top recalls."""
+    t = board.head(12).iloc[::-1].reset_index(drop=True)
+    fig, ax = plt.subplots(figsize=(8.8, 5.0))
+    y = np.arange(len(t))
+    ax.hlines(y, t["range_low"], t["range_high"], color=cs.BLUE, alpha=0.35, linewidth=5)
+    ax.plot(t["forecast"], y, "o", color=cs.BLUE, markersize=7, label="Forecast (80% range shaded)",
+            markeredgecolor=cs.SURFACE, markeredgewidth=1.5)
+    ax.plot(t["actual"], y, "D", color=cs.ORANGE, markersize=6, label="Actual (reported later)",
+            markeredgecolor=cs.SURFACE, markeredgewidth=1.5)
+    ax.axvline(threshold, color=cs.INK_SECONDARY, linestyle="--", linewidth=1)
+    ax.text(threshold * 1.1, len(t) - 0.35, f"Escalation threshold: {threshold:,.0f} vehicles",
+            fontsize=8.5, color=cs.INK_SECONDARY, va="bottom")
+    ax.set_ylim(-0.7, len(t) + 0.2)
+
+    def short_mfr(m):
+        return re.split(r" Motor| of North| Cars|,|\(", m)[0].strip()
+
+    def short_sys(c):
+        return SYSTEM_SHORT.get(c, c.capitalize())
+
+    labels = [f"{int(r)}. {short_mfr(m)} · {short_sys(c)}"
+              for r, m, c in zip(t["rank"], t["manufacturer"], t["component"])]
+    ax.set_yticks(y)
+    ax.set_yticklabels(labels, fontsize=8.5)
+    ax.set_xscale("log")
+    ax.set_xlim(10, 1e7)
+    ax.set_xticks([10, 100, 1e3, 1e4, 1e5, 1e6, 1e7])
+    ax.set_xticklabels(["10", "100", "1k", "10k", "100k", "1M", "10M"])
+    ax.set_xlabel("Vehicles (log scale)")
+    ax.grid(axis="y", visible=False)
+    ax.legend(loc="lower left", fontsize=8.5)
+    ax.set_title(f"Recall triage board: 12 highest forecasts, {pd.Period(month).strftime('%B %Y')}")
+    cs.save(fig, FIG / "use_case_triage.png")
+
+
 def main(data_path=RAW_ZIP):
     """Run the full pipeline and write all outputs.
 
@@ -406,7 +452,8 @@ def main(data_path=RAW_ZIP):
     np.random.seed(SEED)
 
     print("Loading", Path(data_path).name)
-    camp = load_campaigns(data_path)
+    records = read_records(data_path)
+    camp = build_campaigns(records)
     feats = build_features(camp)
     train = feats[feats["split"] == "train"]
     valid = feats[feats["split"] == "valid"]
@@ -460,6 +507,19 @@ def main(data_path=RAW_ZIP):
                                        lookup_pred=np.round(10 ** p_lookup).astype(int))
     preds_out.to_csv(OUT / "test_predictions.csv")
 
+    # ---- operating rules for the use case (thresholds set on validation) -----
+    esc_model = uc.escalation_threshold(valid["units"], vpreds["Ensemble (Ridge + LightGBM)"])
+    esc_scope = uc.escalation_threshold(valid["units"], vpreds[ScopeRule.name])
+    is_large_t = (test["units"] >= LARGE).to_numpy()
+    escalation = {}
+    for name, thr, p in (("model", esc_model, p_ml), ("scope_rule", esc_scope, p_scope)):
+        flag = 10 ** p >= thr
+        escalation[name] = {"threshold_vehicles": thr, "flagged": int(flag.sum()),
+                            "flag_share": float(flag.mean()),
+                            "precision": float(is_large_t[flag].mean()),
+                            "recall": float(is_large_t[flag].sum() / is_large_t.sum())}
+    review = uc.monthly_review_capture(test, p_ml, p_scope)
+
     # ---- where recall exposure comes from (all recalls, descriptive) ---------
     conc = insights.concentration(camp)
     conc.to_csv(OUT / "exposure_concentration.csv", index=False)
@@ -491,8 +551,23 @@ def main(data_path=RAW_ZIP):
     joblib.dump({"ensemble": ens, "interval_log10": (float(q_lo), float(q_hi)),
                  "scope_rule": ScopeRule().fit(trainval), "history": history,
                  "known_systems": known_systems, "numeric_features": NUMERIC_FEATURES,
-                 "trained_through": str(VALID_END.date()), "large_threshold": LARGE},
+                 "trained_through": str(VALID_END.date()), "large_threshold": LARGE,
+                 "escalation_threshold": esc_model},
                 MODEL_DIR / "recall_size_model.joblib")
+
+    # ---- use case: score the latest complete month with the deployed tool ----
+    bundle = load_bundle()
+    last = camp["rc_date"].max()
+    month = (last.to_period("M") - (0 if last.is_month_end else 1)).strftime("%Y-%m")
+    board = uc.score_month(records, camp, bundle, month)
+    board.to_csv(OUT / f"use_case_{month}.csv", index=False)
+    # Walk-through case, chosen for illustration because it combines the exposure
+    # drivers of Section 3 (shared part, many model years, long time in the field).
+    case_id = WALKTHROUGH if WALKTHROUGH in set(board["campaign"]) else board.iloc[0]["campaign"]
+    case_report = uc.report_from_records(records, case_id)
+    with open(ROOT / "examples" / f"use_case_{case_id}.json", "w", encoding="utf-8") as fh:
+        json.dump(case_report, fh, indent=2)
+    fig_triage(board, esc_model, month)
 
     # ---- headline numbers ----------------------------------------------------
     t = test_tbl.set_index("method")
@@ -518,6 +593,17 @@ def main(data_path=RAW_ZIP):
             "concentration": conc.round(4).to_dict(orient="records"),
             "by_origin": origin.round(4).to_dict(orient="records"),
             "software_share_of_recalls": sw_trend,
+        },
+        "use_case": {
+            "escalation": escalation,
+            "monthly_review_top10pct": review,
+            "month": month,
+            "month_recalls": int(len(board)),
+            "month_large": int((board["actual"] >= LARGE).sum()),
+            "month_escalated": int(board["escalate"].sum()),
+            "month_escalated_large": int((board["escalate"] & (board["actual"] >= LARGE)).sum()),
+            "walkthrough_campaign": case_id,
+            "walkthrough": board[board["campaign"] == case_id].iloc[0].to_dict(),
         },
         "validation": v.round(4).to_dict(orient="index"),
         "test": t.round(4).to_dict(orient="index"),
@@ -546,6 +632,11 @@ def main(data_path=RAW_ZIP):
     print("No-text minus scope rule MAE:",
           {k: round(x, 3) for k, x in diff_notext_scope.items()})
     print("\nEnsemble MAE minus scope rule MAE:", {k: round(x, 3) for k, x in diff_scope.items()})
+    print("Escalation rules (test):", {k: {a: round(b, 3) for a, b in v_.items()}
+                                       for k, v_ in escalation.items()})
+    print("Monthly top-10% review (test):", review)
+    print(f"Use case {month}: {len(board)} recalls; walkthrough {case_id}")
+    print(board.head(10).to_string(index=False))
     print(f"80% interval: x{10 ** q_lo:.2f} to x{10 ** q_hi:.2f}; test coverage {inside:.1%}")
     print("Wrote outputs/, docs/figures/, models/")
 
